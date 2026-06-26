@@ -10,13 +10,35 @@ class RecommendationItem {
 
   /// The topic name (e.g. "Arrays", "Recursion")
   final String focus;
+  final int? referenceId;
+  final String priority;
+  final String reason;
+  final String actionLabel;
+  final double? masteryLevel;
 
-  const RecommendationItem({required this.type, required this.focus});
+  const RecommendationItem({
+    required this.type,
+    required this.focus,
+    this.referenceId,
+    this.priority = 'MEDIUM',
+    this.reason = '',
+    this.actionLabel = 'Review',
+    this.masteryLevel,
+  });
 
   factory RecommendationItem.fromJson(Map<String, dynamic> json) {
     return RecommendationItem(
       type:  json['type']?.toString()  ?? 'REVISE_TOPIC',
       focus: json['focus']?.toString() ?? 'General',
+      referenceId: json['referenceId'] is int
+          ? json['referenceId']
+          : int.tryParse(json['referenceId']?.toString() ?? ''),
+      priority: json['priority']?.toString() ?? 'MEDIUM',
+      reason: json['reason']?.toString() ?? '',
+      actionLabel: json['actionLabel']?.toString() ?? 'Review',
+      masteryLevel: json['masteryLevel'] is num
+          ? (json['masteryLevel'] as num).toDouble()
+          : double.tryParse(json['masteryLevel']?.toString() ?? ''),
     );
   }
 
@@ -29,6 +51,8 @@ class RecommendationItem {
         return 'Revise topic';
       case 'TAKE_ADVANCED_QUIZ':
         return 'Ready for challenge!';
+      case 'START_LEARNING_PATH':
+        return 'Build your baseline';
       default:
         return 'Review';
     }

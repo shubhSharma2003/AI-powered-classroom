@@ -131,6 +131,7 @@ class QuizNotifier extends Notifier<QuizState> {
                         : [],
                     correctAnswer: e['correctAnswer']?.toString() ?? '',
                     topic: e['topic']?.toString() ?? 'General',
+                    level: e['level']?.toString().toUpperCase() ?? 'MEDIUM',
                   ))
               .toList();
 

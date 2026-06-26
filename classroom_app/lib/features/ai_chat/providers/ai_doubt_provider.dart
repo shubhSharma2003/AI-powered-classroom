@@ -31,7 +31,9 @@ class AIDoubtNotifier extends Notifier<AIDoubtState> {
     if (result['success'] == true) {
       // ✅ FIX: Safe response extraction
       final data = result['data'];
-      final String? response = data is Map ? (data['response'] ?? data.toString()) : data?.toString();
+      final String? response = data is Map
+          ? (data['response'] ?? data['answer'] ?? data.toString()).toString()
+          : data?.toString();
       state = state.copyWith(isLoading: false, response: response);
     } else {
       state = state.copyWith(isLoading: false, error: result['message'] ?? 'Failed to get AI response');

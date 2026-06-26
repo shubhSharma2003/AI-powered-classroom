@@ -13,7 +13,7 @@ final videoListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async
 
   dynamic result;
   try {
-    result = await api.getMyVideos();
+    result = await api.getAllVideos();
   } catch (_) {
     result = [];
   }
@@ -98,7 +98,7 @@ class _VideoListScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isTeacher ? 'My Authored Videos' : 'My Batch Videos'),
+        title: const Text('All Course Videos'),
         backgroundColor: Colors.transparent,
       ),
       body: videoState.when(
@@ -168,6 +168,14 @@ class _VideoListScreenState
                                       .bodySmall
                                       ?.copyWith(color: Colors.white70),
                                 ),
+                                if ((video['batchName'] ?? '').toString().isNotEmpty)
+                                  Text(
+                                    'Batch: ${video['batchName']}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: Colors.white60),
+                                  ),
                                 Text(
                                   // ✅ FIX: backend sends 'uploadedAt', not 'createdAt'
                                   'Uploaded: ${video['uploadedAt'] ?? video['createdAt'] ?? 'N/A'}',

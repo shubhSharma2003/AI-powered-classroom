@@ -257,14 +257,21 @@ class AIDoubtSolverView extends ConsumerWidget {
 final batchVideosProvider = FutureProvider.family<List<VideoItem>, int>((ref, batchId) async {
   final api = ref.read(apiServiceProvider);
   final response = await api.getVideosByBatch(batchId);
-  final data = response['data'];
   
   List<dynamic> list = [];
-  if (data is List) {
-    list = data;
-  } else if (data is Map) {
-    list = data['videos'] ?? data['data'] ?? [];
+  if (response is List) {
+    list = response;
+  } else if (response is Map) {
+    final data = response['data'] ?? response['videos'] ?? response;
+    if (data is List) {
+      list = data;
+    } else if (data is Map) {
+      list = data['videos'] ?? data['data'] ?? [];
+    }
   }
   
-  return list.map((e) => VideoItem.fromJson(e)).toList();
+  return list
+      .whereType<Map>()
+      .map((e) => VideoItem.fromJson(Map<String, dynamic>.from(e)))
+      .toList();
 });

@@ -33,6 +33,7 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
   String? _token;
   String? _meetingId;
   String? _role;
+  DateTime? _connectedAt;
 
   @override
   void initState() {
@@ -108,6 +109,7 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
     setState(() {
       _localUserJoined = true;
       _isLoading = false;
+      _connectedAt = DateTime.now();
     });
   }
 
@@ -121,10 +123,10 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
         children: [
           Positioned.fill(child: _mainVideo()),
 
-          if (_localUserJoined && _isTeacher())
+          if (_localUserJoined && !_isTeacher() && _remoteUid != null)
             Positioned(
-              top: 20,
-              right: 20,
+              top: 96,
+              right: 16,
               child: _localPreview(),
             ),
 
@@ -168,16 +170,38 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
 
   Widget _localPreview() {
     return Container(
-      width: 120,
-      height: 160,
+      width: 132,
+      height: 176,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: Colors.black,
+        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF111827),
+        border: Border.all(color: Colors.white24),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black54,
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
-      child: AgoraVideoViewWrapper(
-        engine: _agoraEngine.localVideoView,
-        isLocal: true,
-        webElementId: kIsWeb ? 'local-video' : null,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AgoraVideoViewWrapper(
+            engine: _agoraEngine.localVideoView,
+            isLocal: true,
+            webElementId: kIsWeb ? 'local-preview-video' : null,
+          ),
+          const Positioned(
+            left: 10,
+            bottom: 8,
+            child: Text(
+              'You',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -186,43 +210,99 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
 
   Widget _controls() {
     return Positioned(
-      bottom: 40,
-      left: 0,
-      right: 0,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _btn(
-            isMicMuted ? Icons.mic_off : Icons.mic,
-            isMicMuted ? Colors.red : Colors.white,
-            _toggleMic,
-            'mic_btn',
+      bottom: 24,
+      left: 16,
+      right: 16,
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xE61A1D29),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white12),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 28,
+                  offset: Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _controlButton(
+                  icon: isMicMuted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                  label: isMicMuted ? 'Muted' : 'Mic',
+                  active: !isMicMuted,
+                  onTap: _toggleMic,
+                ),
+                const SizedBox(width: 12),
+                _endButton(),
+                const SizedBox(width: 12),
+                _controlButton(
+                  icon: isCameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
+                  label: isCameraOff ? 'Camera off' : 'Camera',
+                  active: !isCameraOff,
+                  onTap: _toggleCamera,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 20),
-          FloatingActionButton.large(
-            heroTag: 'end_btn',
-            backgroundColor: Colors.red,
-            onPressed: _leaveClass,
-            child: const Icon(Icons.call_end, color: Colors.white, size: 32),
-          ),
-          const SizedBox(width: 20),
-          _btn(
-            isCameraOff ? Icons.videocam_off : Icons.videocam,
-            isCameraOff ? Colors.red : Colors.white,
-            _toggleCamera,
-            'cam_btn',
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _btn(IconData icon, Color color, VoidCallback onTap, String tag) {
-    return FloatingActionButton(
-      heroTag: tag,
-      onPressed: onTap,
-      backgroundColor: color,
-      child: Icon(icon, color: color == Colors.red ? Colors.white : Colors.black),
+  Widget _controlButton({
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    final color = active ? Colors.white : Colors.redAccent;
+    return Material(
+      color: active ? Colors.white.withOpacity(0.12) : Colors.redAccent.withOpacity(0.16),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          width: 88,
+          height: 58,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _endButton() {
+    return Material(
+      color: Colors.redAccent,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: _leaveClass,
+        borderRadius: BorderRadius.circular(22),
+        child: const SizedBox(
+          width: 74,
+          height: 58,
+          child: Icon(Icons.call_end_rounded, color: Colors.white, size: 30),
+        ),
+      ),
     );
   }
 
@@ -242,7 +322,11 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
 
   Future<void> _leaveClass() async {
     await _agoraEngine.leaveChannel();
-    await ref.read(liveClassesProvider.notifier).leaveClass(widget.classId);
+    if (_isTeacher()) {
+      await ref.read(liveClassesProvider.notifier).endClass(widget.classId);
+    } else {
+      await ref.read(liveClassesProvider.notifier).leaveClass(widget.classId);
+    }
     if (mounted) context.pop();
   }
 
@@ -250,45 +334,186 @@ class _LiveStreamScreenState extends ConsumerState<LiveStreamScreen> {
 
   Widget _loadingUI() {
     return Container(
-      color: Colors.black,
+      color: const Color(0xFF080A12),
       child: const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: AppColors.primary),
+            SizedBox(height: 18),
+            Text(
+              'Joining live classroom...',
+              style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _errorUI() {
-    return Center(
-      child: Text(_error!, style: const TextStyle(color: Colors.white)),
+    return Container(
+      color: const Color(0xFF080A12),
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161B22),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 42),
+              const SizedBox(height: 14),
+              const Text(
+                'Could not join live class',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white60, height: 1.4),
+              ),
+              const SizedBox(height: 18),
+              ElevatedButton.icon(
+                onPressed: () => context.pop(),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('Go back'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Widget _placeholder(String text) {
-    return Center(
-      child: Text(text, style: const TextStyle(color: Colors.white)),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF080A12),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white12),
+              ),
+              child: const Icon(Icons.video_call_rounded, color: Colors.white70, size: 44),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              text,
+              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Your session will appear here automatically.',
+              style: TextStyle(color: Colors.white54),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _topBar() {
     return Positioned(
-      top: 30,
-      left: 10,
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: _leaveClass,
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xB30D111C),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  onPressed: _leaveClass,
+                  tooltip: 'Leave',
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Colors.redAccent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _isTeacher() ? 'Teaching live' : 'Live classroom',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _meetingId ?? 'Connecting...',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white54, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                _statusPill(),
+              ],
+            ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text("Live Class",
-                  style: TextStyle(color: Colors.white)),
-              Text(_meetingId ?? '',
-                  style: const TextStyle(color: Colors.white70)),
-            ],
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusPill() {
+    final minutes = _connectedAt == null
+        ? 0
+        : DateTime.now().difference(_connectedAt!).inMinutes;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.greenAccent.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.greenAccent.withOpacity(0.35)),
+      ),
+      child: Text(
+        minutes == 0 ? 'LIVE' : '${minutes}m LIVE',
+        style: const TextStyle(
+          color: Colors.greenAccent,
+          fontSize: 11,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     );
   }

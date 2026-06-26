@@ -326,26 +326,18 @@ class ApiService {
 }
 
   Future<dynamic> getVideosByBatch(int batchId) async {
-    try {
-      final myVideos = await getMyVideos();
-      final source = myVideos is List && myVideos.isNotEmpty
-          ? myVideos
-          : await getAllVideos();
+    final res = await _safeCall(
+      () => _dio.get('${ApiConstants.batchVideos}/$batchId'),
+    );
 
-      // ✅ FIX: handle both flat List and wrapped {success, data:[...]} responses
-      if (source is! List) return [];
-
-      return source.where((video) {
-        if (video is! Map) return false;
-        final rawBatchId = video['batchId'] ?? video['batch']?['id'];
-        final parsedBatchId = rawBatchId is int
-            ? rawBatchId
-            : int.tryParse(rawBatchId?.toString() ?? '');
-        return parsedBatchId == batchId;
-      }).toList();
-    } catch (e) {
-      return [];
+    if (res['success'] == true) {
+      final data = res['data'];
+      if (data is List) return data;
+      if (data is Map && data['videos'] is List) return data['videos'];
+      if (data is Map && data['data'] is List) return data['data'];
     }
+
+    return [];
   }
 
   Future<Map<String, dynamic>> getUploadUrl(String filename) async {
@@ -485,6 +477,18 @@ class ApiService {
       };
     }
 
+    final data = res['data'];
+    if (data is Map) {
+      final answer = data['answer'] ?? data['response'] ?? data['message'];
+      if (answer != null && answer.toString().trim().isNotEmpty) {
+        return {
+          "success": res['success'] == true,
+          "data": {"response": answer.toString()},
+          "message": res['message'] ?? "",
+        };
+      }
+    }
+
     return res;
   }
 
@@ -571,7 +575,24 @@ class ApiService {
 
   // ================= LIVE CLASS (Restored) =================
   Future<Map<String, dynamic>> getLiveClassStatus(int batchId) async {
-    return _safeCall(() => _dio.get('${ApiConstants.classStatus}/$batchId'));
+    try {
+      final response = await _dio.get(
+        '${ApiConstants.classStatus}/$batchId',
+        options: Options(validateStatus: (status) => status != null && status < 500),
+      );
+
+      if (response.statusCode == 204 || response.data == null) {
+        return {"success": true, "data": null, "statusCode": response.statusCode};
+      }
+
+      return unwrapResponse(response.data);
+    } on DioException catch (e) {
+      return {
+        "success": false,
+        "message": e.response?.data?.toString() ?? e.message ?? "Live status failed",
+        "data": null,
+      };
+    }
   }
 
   Future<Map<String, dynamic>> createLiveClass(

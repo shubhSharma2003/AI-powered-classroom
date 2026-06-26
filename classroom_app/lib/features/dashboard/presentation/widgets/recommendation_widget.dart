@@ -182,26 +182,66 @@ class _RecommendationCard extends StatelessWidget {
                     fontSize: 11,
                   ),
                 ),
+                if (item.reason.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    item.reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: config.textColor.withOpacity(0.72),
+                      fontSize: 11,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+                if (item.masteryLevel != null) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: (item.masteryLevel!.clamp(0, 100)) / 100,
+                      minHeight: 4,
+                      backgroundColor: Colors.white10,
+                      valueColor: AlwaysStoppedAnimation(config.iconColor),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
 
-          // Priority badge
-          Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: config.badgeBg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              config.badge,
-              style: TextStyle(
-                color: config.iconColor,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: config.badgeBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  item.priority.isNotEmpty ? item.priority : config.badge,
+                  style: TextStyle(
+                    color: config.iconColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                item.actionLabel,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: config.textColor.withOpacity(0.75),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -234,6 +274,17 @@ class _RecommendationCard extends StatelessWidget {
           textColor: Colors.green.shade200,
           badgeBg: Colors.greenAccent.withOpacity(0.15),
           badge: 'STRONG',
+        );
+      case 'START_LEARNING_PATH':
+        return _CardConfig(
+          icon: Icons.flag_rounded,
+          iconColor: Colors.lightBlueAccent,
+          iconBg: Colors.lightBlueAccent.withOpacity(0.15),
+          bgColor: Colors.lightBlueAccent.withOpacity(0.05),
+          borderColor: Colors.lightBlueAccent.withOpacity(0.2),
+          textColor: Colors.lightBlue.shade100,
+          badgeBg: Colors.lightBlueAccent.withOpacity(0.15),
+          badge: 'START',
         );
       case 'REVISE_TOPIC':
       default:

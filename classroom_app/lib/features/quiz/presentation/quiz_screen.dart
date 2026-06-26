@@ -152,13 +152,20 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Question ${quizState.currentIndex + 1} of ${questions.length}',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleLarge?.copyWith(
-                          color: AppColors.secondary,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Question ${quizState.currentIndex + 1} of ${questions.length}',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.titleLarge?.copyWith(
+                                color: AppColors.secondary,
+                              ),
+                            ),
+                          ),
+                          _LevelChip(level: currentQuestion.level),
+                        ],
                       ).animate().fadeIn().slideY(begin: -0.2),
 
                       const SizedBox(height: 16),
@@ -410,6 +417,39 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _LevelChip extends StatelessWidget {
+  final String level;
+
+  const _LevelChip({required this.level});
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = level.toUpperCase();
+    final Color color = switch (normalized) {
+      'EASY' => Colors.greenAccent,
+      'HARD' => Colors.deepOrangeAccent,
+      _ => Colors.amberAccent,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        border: Border.all(color: color.withOpacity(0.55)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        normalized,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

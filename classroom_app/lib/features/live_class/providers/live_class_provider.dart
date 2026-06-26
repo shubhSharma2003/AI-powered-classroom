@@ -28,12 +28,16 @@ class LiveClassesNotifier extends Notifier<AsyncValue<List<LiveClass>>> {
       }
       
       final response = await _apiService.getLiveClassStatus(batchId);
-      if (response['statusCode'] == 204) {
+      if (response['statusCode'] == 204 || response['data'] == null) {
         state = const AsyncValue.data([]);
         return;
       }
       
       final dynamic e = response['data'];
+      if (e is! Map) {
+        state = const AsyncValue.data([]);
+        return;
+      }
       final liveClass = LiveClass(
         id: e['id'].toString(), 
         title: e['title'] ?? 'Untitled', 

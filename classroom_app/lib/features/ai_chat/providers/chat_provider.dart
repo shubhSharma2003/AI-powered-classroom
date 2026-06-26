@@ -36,13 +36,18 @@ class ChatNotifier extends Notifier<ChatState> {
     );
 
     try {
-      final response = await _apiService.askDoubt(question, language: language).timeout(const Duration(seconds: 30));
+      final response = await _apiService
+          .askDoubt(question, language: language)
+          .timeout(const Duration(seconds: 120));
       
       if (response['success'] != true) {
         throw Exception(response['message'] ?? 'Server error');
       }
 
-      final String rawReply = response['data']?.toString() ?? '';
+      final data = response['data'];
+      final String rawReply = data is Map
+          ? (data['response'] ?? data['answer'] ?? '').toString()
+          : data?.toString() ?? '';
       if (rawReply.isEmpty) throw Exception("Empty response from AI");
 
       state = state.copyWith(isTyping: false);
